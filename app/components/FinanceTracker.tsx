@@ -1628,6 +1628,7 @@ export default function FinanceTracker({ surface = 'tracker' }: { surface?: Fina
             { label: 'Income', value: periodSummary.income_total, sign: 1 },
             { label: 'Expenses', value: periodSummary.expenses_total, sign: -1 },
             { label: 'Saved From Income', value: periodSummary.savings_from_income_total, sign: -1 },
+            { label: 'From Savings', value: periodSummary.manual_withdrawals_total, sign: 1 },
         ]
 
         const flowDetails = details

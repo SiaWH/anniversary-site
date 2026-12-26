@@ -295,8 +295,9 @@ export function calculateMonthlyFinanceRollups(
         const savingsOtherTotal = toCents(input.savings_other_total)
         const manualWithdrawalsTotal = toCents(input.manual_withdrawals_total)
         const usableIncome = incomeTotal - savingsFromIncomeTotal
-        let remainingIncome = Math.max(0, usableIncome)
-        const negativeUsableDeficit = Math.max(0, -usableIncome)
+        const cashAvailable = usableIncome + manualWithdrawalsTotal
+        let remainingIncome = Math.max(0, cashAvailable)
+        const negativeUsableDeficit = Math.max(0, -cashAvailable)
         const overspendPaid = Math.min(remainingIncome, previousOverspend)
         remainingIncome -= overspendPaid
         const remainingOldOverspend = previousOverspend - overspendPaid
@@ -404,7 +405,8 @@ export function calculateCashFlowDisplay(summary: FinancePeriodSummary) {
     return fromCents(
         toCents(summary.income_total) -
             toCents(summary.expenses_total) -
-            toCents(summary.savings_from_income_total)
+            toCents(summary.savings_from_income_total) +
+            toCents(summary.manual_withdrawals_total)
     )
 }
 

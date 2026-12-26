@@ -380,17 +380,17 @@ test('period summaries add flows and use only the final month balances', async (
 
     const month = summarizeFinancePeriod(rollups, { mode: 'month', year: '2026', month: '2' })
     assert.equal(month.income_total, 4000)
-    assert.equal(month.ending_leftover_balance, 250)
+    assert.equal(month.ending_leftover_balance, 300)
 
     const year = summarizeFinancePeriod(rollups, { mode: 'year', year: '2026', month: 'all' })
     assert.equal(year.income_total, 8000)
-    assert.equal(year.leftover_added, 500)
+    assert.equal(year.leftover_added, 550)
     assert.equal(year.leftover_used, 300)
-    assert.equal(year.ending_leftover_balance, 250)
+    assert.equal(year.ending_leftover_balance, 300)
 
     const all = summarizeFinancePeriod(rollups, { mode: 'all', year: 'all', month: 'all' })
     assert.equal(all.income_total, 8100)
-    assert.equal(all.ending_leftover_balance, 250)
+    assert.equal(all.ending_leftover_balance, 300)
 })
 
 test('day summary uses the containing monthly state', async () => {
@@ -422,8 +422,8 @@ test('total savings deducts manual withdrawals once and never re-deducts leftove
     const summary = summarizeFinancePeriod(rollups, { mode: 'month', year: '2026', month: '2' })
 
     assert.equal(summary.leftover_used, 300)
-    assert.equal(summary.ending_leftover_balance, 200)
-    assert.equal(calculateTotalSavings(summary), 2800)
+    assert.equal(summary.ending_leftover_balance, 300)
+    assert.equal(calculateTotalSavings(summary), 2900)
 })
 
 test('cash flow display shows selected-period remaining, zero, and overspend without carry-forward', async () => {
@@ -608,6 +608,27 @@ test('finance transaction comparator is deterministic for null timestamps and cu
         { id: 'oldest-id', kind: 'expense', date: '2026-05-31', created_at: null },
     ].sort(compareFinanceTransactions).map(key)
     assert.deepEqual(expandedSort.filter((rowKey) => expectedOrder.includes(rowKey)), expectedOrder)
+})
+
+test('savings withdrawals increase only their month cash flow and yearly cash flow sums monthly results', async () => {
+    const { calculateMonthlyFinanceRollups, summarizeFinancePeriod, calculateCashFlowDisplay } =
+        await loadFinanceCalculations()
+    const rollups = calculateMonthlyFinanceRollups([
+        { month_start: '2026-01-01', income_total: 1000, expenses_total: 1100 },
+        { month_start: '2026-02-01', income_total: 1000, expenses_total: 800, manual_withdrawals_total: 100 },
+    ], '2026-02-01')
+
+    const january = summarizeFinancePeriod(rollups, { mode: 'month', year: '2026', month: '1' })
+    const february = summarizeFinancePeriod(rollups, { mode: 'month', year: '2026', month: '2' })
+    const year = summarizeFinancePeriod(rollups, { mode: 'year', year: '2026', month: 'all' })
+    const all = summarizeFinancePeriod(rollups, { mode: 'all', year: 'all', month: 'all' })
+
+    assert.equal(calculateCashFlowDisplay(january), -100)
+    assert.equal(calculateCashFlowDisplay(february), 300)
+    assert.equal(february.manual_withdrawals_total, 100)
+    assert.equal(calculateCashFlowDisplay(year), 200)
+    assert.equal(calculateCashFlowDisplay(all), 200)
+    assert.equal(rollups[1].ending_leftover_balance, 200)
 })
 
 test('personal finance cards never appear as partner or combined calculations', async () => {
